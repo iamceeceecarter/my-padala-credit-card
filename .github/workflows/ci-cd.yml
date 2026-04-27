@@ -1,0 +1,126 @@
+name: CI/CD — My Padala Credit Card
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  NODE_VERSION:   '20.x'
+
+jobs:
+  # ── Backend Build + Unit Tests ───────────────────────────────────────────
+  backend:
+    name: Backend — Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore packages
+        run: dotnet restore backend/MyPadala.API/MyPadala.API.csproj
+
+      - name: Restore test packages
+        run: dotnet restore backend/MyPadala.Tests/MyPadala.Tests.csproj
+
+      - name: Build API
+        run: dotnet build backend/MyPadala.API/MyPadala.API.csproj --no-restore -c Release
+
+      - name: Build Tests
+        run: dotnet build backend/MyPadala.Tests/MyPadala.Tests.csproj --no-restore -c Release
+
+      - name: Run Unit Tests (with coverage)
+        run: >
+          dotnet test backend/MyPadala.Tests/MyPadala.Tests.csproj
+          --no-build -c Release
+          --logger "trx;LogFileName=test-results.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults/
+
+  # ── Frontend Build + Unit Tests ──────────────────────────────────────────
+  frontend:
+    name: Frontend — Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit tests
+        run: npm run test
+
+      - name: Run coverage report
+        run: npm run coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+
+      - name: Build for production
+        run: npm run build
+
+  # ── Deploy API to Azure (main branch only) ───────────────────────────────
+  deploy-backend:
+    name: Deploy API to Azure Web App
+    needs: backend
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet publish backend/MyPadala.API/MyPadala.API.csproj -c Release -o ./publish
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name:        ${{ secrets.AZURE_API_APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_API_PUBLISH_PROFILE }}
+          package:         ./publish
+
+  # ── Deploy Frontend to Azure Static Web Apps (main branch only) ──────────
+  deploy-frontend:
+    name: Deploy Frontend to Azure Static Web Apps
+    needs: frontend
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token:      ${{ secrets.GITHUB_TOKEN }}
+          action:          upload
+          app_location:    frontend
+          output_location: dist

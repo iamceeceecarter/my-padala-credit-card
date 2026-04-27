@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Backend",
+      "type": "shell",
+      "command": "dotnet run",
+      "options": { "cwd": "${workspaceFolder}/backend/MyPadala.API" },
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "new" }
+    },
+    {
+      "label": "Run Frontend",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "new" }
+    },
+    {
+      "label": "EF Migrations",
+      "type": "shell",
+      "command": "dotnet ef migrations add InitialCreate && dotnet ef database update",
+      "options": { "cwd": "${workspaceFolder}/backend/MyPadala.API" },
+      "group": "none"
+    }
+  ]
+}

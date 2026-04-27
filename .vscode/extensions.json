@@ -1,0 +1,18 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.dotnet-maui",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "bradlc.vscode-tailwindcss",
+    "formulahendry.auto-rename-tag",
+    "ms-azuretools.vscode-azureappservice",
+    "ms-azuretools.vscode-azuredatabases",
+    "github.vscode-pull-request-github",
+    "github.copilot",
+    "eamodio.gitlens",
+    "yzhang.markdown-all-in-one",
+    "humao.rest-client",
+    "pkief.material-icon-theme"
+  ]
+}

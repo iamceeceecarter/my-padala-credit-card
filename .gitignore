@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+logs/
+
+# Node
+node_modules/
+dist/
+.env
+.env.local
+
+# VS Code
+.vscode/settings.json
+.vscode/launch.json
+
+# Azure
+*.PublishSettings
